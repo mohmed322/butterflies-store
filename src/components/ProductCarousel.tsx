@@ -27,7 +27,7 @@ export function ProductCarousel({
   }
 
   return (
-    <section className="py-10 sm:py-12">
+    <section className="overflow-x-clip py-10 sm:py-12">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-6 flex items-end justify-between gap-4">
           <div>

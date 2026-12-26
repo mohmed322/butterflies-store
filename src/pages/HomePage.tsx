@@ -74,14 +74,14 @@ export function HomePage({
             <span>صناعة يدوية بحب • هدايا مخصصة بالاسم</span>
           </div>
 
-          <h1 className="font-display text-6xl font-bold leading-[0.95] tracking-tight drop-shadow-md sm:text-7xl lg:text-8xl">
+          <h1 className="font-display text-5xl font-bold leading-[0.95] tracking-tight drop-shadow-md sm:text-7xl lg:text-8xl">
             welcome
             <span className="block text-[#8CD0FF]">Butterflies</span>
           </h1>
 
           <p
             dir="ltr"
-            className="mt-5 text-xs font-bold tracking-[0.26em] text-white/90 uppercase sm:text-sm"
+            className="mt-5 max-w-full text-[11px] font-bold tracking-[0.12em] text-white/90 uppercase sm:text-sm sm:tracking-[0.26em]"
           >
             THE PERFECT PLACE FOR UNIQUE ACCESSORIES
           </p>
@@ -289,7 +289,7 @@ export function HomePage({
               href={`https://wa.me/${BRAND_CONTACT.whatsapp}?text=${encodeURIComponent('أهلاً Butterflies، عايزة أستفسر عن طلب هاند ميد')}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-200 transition hover:bg-emerald-700"
+              className="inline-flex max-w-full items-center justify-center gap-2 rounded-full bg-emerald-600 px-5 py-3 text-center text-xs font-bold text-white shadow-lg shadow-emerald-200 transition hover:bg-emerald-700 sm:px-7 sm:py-3.5 sm:text-sm"
             >
               <MessageCircle className="h-4.5 w-4.5" />
               <span>واتساب مباشر ({BRAND_CONTACT.whatsappDisplay})</span>

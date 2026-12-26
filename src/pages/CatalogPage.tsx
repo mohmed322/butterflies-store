@@ -282,7 +282,7 @@ export function CatalogPage({
           </aside>
 
           {/* Main Grid */}
-          <div>
+          <div className="min-w-0">
             {/* Toolbar */}
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <button
@@ -356,7 +356,7 @@ export function CatalogPage({
 
                 {/* Pagination */}
                 {totalPages > 1 && (
-                  <div className="mt-10 flex items-center justify-center gap-2">
+                  <div className="mt-10 flex flex-wrap items-center justify-center gap-2">
                     <button
                       onClick={() => {
                         setPage((p) => Math.max(1, p - 1))

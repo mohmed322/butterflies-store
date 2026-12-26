@@ -413,7 +413,7 @@ export function AdminPage({
 
             {/* PRODUCTS */}
             {tab === 'products' && (
-              <div className="rounded-3xl border border-white bg-white p-5 shadow-sm sm:p-6">
+              <div className="min-w-0 overflow-hidden rounded-3xl border border-white bg-white p-4 shadow-sm sm:p-6">
                 <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
                   <div className="relative flex-1">
                     <Search className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -439,8 +439,8 @@ export function AdminPage({
                   </select>
                 </div>
 
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[760px] text-right text-sm">
+                <div className="max-w-full overflow-x-auto">
+                  <table className="w-full min-w-[720px] text-right text-sm">
                     <thead>
                       <tr className="border-b border-slate-100 text-xs text-slate-500">
                         <th className="pb-3 font-bold">المنتج</th>
