@@ -51,11 +51,14 @@ export function AdminPage({
   const [modalOpen, setModalOpen] = useState(false)
   const [editingProduct, setEditingProduct] = useState<Product | null>(null)
 
-  // New Category form
+  // Category form (add / edit)
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null)
   const [newCatAr, setNewCatAr] = useState('')
   const [newCatEn, setNewCatEn] = useState('')
   const [newCatSlug, setNewCatSlug] = useState('')
+  const [newCatDesc, setNewCatDesc] = useState('')
   const [newCatImg, setNewCatImg] = useState('')
+  const [newCatOrder, setNewCatOrder] = useState('')
   const [newCatFeatured, setNewCatFeatured] = useState(false)
   const [newCatNav, setNewCatNav] = useState(true)
 
@@ -183,27 +186,59 @@ export function AdminPage({
     onCatalogChanged()
   }
 
-  const handleAddCategory = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!newCatAr.trim() || !newCatEn.trim()) return
-    const { error } = await supabase.from('categories').insert({
-      name_ar: newCatAr.trim(),
-      name_en: newCatEn.trim(),
-      slug: newCatSlug.trim() || slugify(newCatEn),
-      image_url: newCatImg.trim(),
-      sort_order: categories.length + 1,
-      is_featured: newCatFeatured,
-      show_in_nav: newCatNav,
-    })
-    if (error) {
-      showToast(`تعذر إضافة القسم: ${error.message}`, 'error')
-      return
-    }
+  const resetCategoryForm = () => {
+    setEditingCategory(null)
     setNewCatAr('')
     setNewCatEn('')
     setNewCatSlug('')
+    setNewCatDesc('')
     setNewCatImg('')
-    showToast('تمت إضافة القسم بنجاح!')
+    setNewCatOrder('')
+    setNewCatFeatured(false)
+    setNewCatNav(true)
+  }
+
+  const startEditCategory = (cat: Category) => {
+    setEditingCategory(cat)
+    setNewCatAr(cat.name_ar)
+    setNewCatEn(cat.name_en)
+    setNewCatSlug(cat.slug)
+    setNewCatDesc(cat.description || '')
+    setNewCatImg(cat.image_url || '')
+    setNewCatOrder(String(cat.sort_order ?? 0))
+    setNewCatFeatured(cat.is_featured)
+    setNewCatNav(cat.show_in_nav)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handleSaveCategory = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newCatAr.trim() || !newCatEn.trim()) return
+    const payload = {
+      name_ar: newCatAr.trim(),
+      name_en: newCatEn.trim(),
+      slug: newCatSlug.trim() || slugify(newCatEn),
+      description: newCatDesc.trim(),
+      image_url: newCatImg.trim(),
+      sort_order: newCatOrder.trim() ? Number(newCatOrder) : categories.length + 1,
+      is_featured: newCatFeatured,
+      show_in_nav: newCatNav,
+    }
+
+    const { error } = editingCategory
+      ? await supabase.from('categories').update(payload).eq('id', editingCategory.id)
+      : await supabase.from('categories').insert(payload)
+
+    if (error) {
+      showToast(
+        `${editingCategory ? 'تعذر تعديل القسم' : 'تعذر إضافة القسم'}: ${error.message}`,
+        'error'
+      )
+      return
+    }
+
+    showToast(editingCategory ? 'تم تعديل القسم بنجاح!' : 'تمت إضافة القسم بنجاح!')
+    resetCategoryForm()
     fetchAll()
     onCatalogChanged()
   }
@@ -681,10 +716,32 @@ export function AdminPage({
             {tab === 'categories' && (
               <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
                 <form
-                  onSubmit={handleAddCategory}
+                  onSubmit={handleSaveCategory}
                   className="h-fit space-y-3 rounded-3xl border border-white bg-white p-5 shadow-sm"
                 >
-                  <h2 className="text-base font-extrabold text-[#0F172A]">إضافة قسم جديد</h2>
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-base font-extrabold text-[#0F172A]">
+                      {editingCategory ? 'تعديل القسم' : 'إضافة قسم جديد'}
+                    </h2>
+                    {editingCategory && (
+                      <button
+                        type="button"
+                        onClick={resetCategoryForm}
+                        className="text-xs font-bold text-slate-500 hover:text-rose-600"
+                      >
+                        إلغاء
+                      </button>
+                    )}
+                  </div>
+
+                  {newCatImg && (
+                    <img
+                      src={newCatImg}
+                      alt="معاينة صورة القسم"
+                      className="h-28 w-full rounded-2xl bg-slate-100 object-cover"
+                    />
+                  )}
+
                   <input
                     type="text"
                     required
@@ -702,12 +759,28 @@ export function AdminPage({
                     placeholder="English Name (e.g. Candles)"
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#1D8DF2]"
                   />
-                  <input
-                    type="text"
-                    dir="ltr"
-                    value={newCatSlug}
-                    onChange={(e) => setNewCatSlug(e.target.value)}
-                    placeholder="Slug (اختياري: candles)"
+                  <div className="grid grid-cols-[1fr_92px] gap-2">
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={newCatSlug}
+                      onChange={(e) => setNewCatSlug(e.target.value)}
+                      placeholder="Slug (candles)"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#1D8DF2]"
+                    />
+                    <input
+                      type="number"
+                      value={newCatOrder}
+                      onChange={(e) => setNewCatOrder(e.target.value)}
+                      placeholder="الترتيب"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#1D8DF2]"
+                    />
+                  </div>
+                  <textarea
+                    rows={2}
+                    value={newCatDesc}
+                    onChange={(e) => setNewCatDesc(e.target.value)}
+                    placeholder="وصف القسم (اختياري)"
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#1D8DF2]"
                   />
                   <input
@@ -740,46 +813,61 @@ export function AdminPage({
                     type="submit"
                     className="w-full rounded-full bg-[#1D8DF2] py-2.5 text-sm font-bold text-white hover:bg-[#1565D8]"
                   >
-                    إضافة القسم
+                    {editingCategory ? 'حفظ تعديلات القسم' : 'إضافة القسم'}
                   </button>
                 </form>
 
-                <div className="space-y-3 rounded-3xl border border-white bg-white p-5 shadow-sm">
+                <div className="min-w-0 space-y-3 rounded-3xl border border-white bg-white p-5 shadow-sm">
                   <h2 className="text-base font-extrabold text-[#0F172A]">الأقسام الحالية</h2>
                   {categories.map((cat) => {
                     const count = products.filter((p) => p.category_id === cat.id).length
+                    const isEditing = editingCategory?.id === cat.id
                     return (
                       <div
                         key={cat.id}
-                        className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 p-3"
+                        className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3 transition ${
+                          isEditing
+                            ? 'border-[#1D8DF2] bg-sky-50/60'
+                            : 'border-slate-100 bg-white'
+                        }`}
                       >
-                        <div className="flex items-center gap-3">
+                        <div className="flex min-w-0 items-center gap-3">
                           {cat.image_url && (
                             <img
                               src={cat.image_url}
                               alt={cat.name_ar}
-                              className="h-12 w-12 rounded-xl object-cover"
+                              className="h-12 w-12 shrink-0 rounded-xl object-cover"
                             />
                           )}
-                          <div>
-                            <p className="text-sm font-bold text-[#0F172A]">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-bold text-[#0F172A]">
                               {cat.name_ar}{' '}
                               <span className="font-display text-xs text-slate-400">
                                 ({cat.name_en})
                               </span>
                             </p>
                             <p className="text-xs text-slate-500">
-                              /{cat.slug} • {count} منتج
+                              /{cat.slug} • {count} منتج • ترتيب: {cat.sort_order}
                             </p>
                           </div>
                         </div>
-                        <button
-                          onClick={() => handleDeleteCategory(cat)}
-                          className="rounded-lg bg-rose-50 p-2 text-rose-600 hover:bg-rose-100"
-                          title="حذف القسم"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => startEditCategory(cat)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-sky-50 px-3 py-1.5 text-xs font-bold text-[#1565D8] hover:bg-sky-100"
+                            title="تعديل القسم"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                            تعديل
+                          </button>
+                          <button
+                            onClick={() => handleDeleteCategory(cat)}
+                            className="rounded-lg bg-rose-50 p-2 text-rose-600 hover:bg-rose-100"
+                            title="حذف القسم"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       </div>
                     )
                   })}
