@@ -75,7 +75,7 @@ const POLICIES: Record<
       },
       {
         heading: 'إزاي أتابع طلبي أو أعدل فيه؟',
-        body: `تقدري تشوفي طلباتك من صفحة "حسابي"، أو تواصلي معانا مباشرة على واتساب: ${BRAND_CONTACT.whatsappDisplay}.`,
+        body: `تقدري تشوفي طلباتك من صفحة "حسابي"، أو تواصلي معانا مباشرة على واتساب: \u2066${BRAND_CONTACT.whatsappDisplay}\u2069.`,
       },
     ],
   },

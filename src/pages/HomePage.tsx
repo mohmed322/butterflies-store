@@ -292,7 +292,13 @@ export function HomePage({
               className="inline-flex max-w-full items-center justify-center gap-2 rounded-full bg-emerald-600 px-5 py-3 text-center text-xs font-bold text-white shadow-lg shadow-emerald-200 transition hover:bg-emerald-700 sm:px-7 sm:py-3.5 sm:text-sm"
             >
               <MessageCircle className="h-4.5 w-4.5" />
-              <span>واتساب مباشر ({BRAND_CONTACT.whatsappDisplay})</span>
+              <span>
+                واتساب مباشر (
+                <span dir="ltr" className="inline-block">
+                  {BRAND_CONTACT.whatsappDisplay}
+                </span>
+                )
+              </span>
             </a>
 
             <a
@@ -302,7 +308,9 @@ export function HomePage({
               className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-3.5 text-sm font-bold text-slate-800 shadow-xs transition hover:border-pink-300 hover:text-pink-600"
             >
               <InstagramIcon className="h-4 w-4" />
-              <span>{BRAND_CONTACT.instagramHandle}</span>
+              <span dir="ltr" className="inline-block">
+                {BRAND_CONTACT.instagramHandle}
+              </span>
             </a>
 
             <a
