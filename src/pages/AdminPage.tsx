@@ -230,6 +230,31 @@ export function AdminPage({
     fetchAll()
   }
 
+  const deleteOrder = async (order: Order) => {
+    if (!window.confirm(`هل أنت متأكد من حذف الطلب رقم #${order.order_number}؟`)) return
+    const { error } = await supabase.from('orders').delete().eq('id', order.id)
+    if (error) {
+      showToast(`تعذر حذف الطلب: ${error.message}`, 'error')
+      return
+    }
+    setOrders((prev) => prev.filter((o) => o.id !== order.id))
+    showToast(`تم حذف الطلب #${order.order_number}`)
+  }
+
+  const deleteCancelledOrders = async () => {
+    const cancelled = orders.filter((o) => o.status === 'cancelled')
+    if (cancelled.length === 0) return
+    if (!window.confirm(`هل تريد حذف جميع الطلبات الملغية (${cancelled.length} طلب) نهائياً؟`)) return
+    const ids = cancelled.map((o) => o.id)
+    const { error } = await supabase.from('orders').delete().in('id', ids)
+    if (error) {
+      showToast(`تعذر حذف الطلبات الملغية: ${error.message}`, 'error')
+      return
+    }
+    setOrders((prev) => prev.filter((o) => o.status !== 'cancelled'))
+    showToast(`تم حذف ${cancelled.length} طلب ملغي`)
+  }
+
   const handleAddPromo = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!newPromoCode.trim()) return
@@ -528,6 +553,23 @@ export function AdminPage({
             {/* ORDERS */}
             {tab === 'orders' && (
               <div className="space-y-4">
+                {orders.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white bg-white px-5 py-3 shadow-sm">
+                    <p className="text-sm font-bold text-[#0F172A]">
+                      إجمالي الطلبات: <span className="text-[#1565D8]">{orders.length}</span>
+                    </p>
+                    {orders.some((o) => o.status === 'cancelled') && (
+                      <button
+                        onClick={deleteCancelledOrders}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-4 py-2 text-xs font-bold text-rose-600 transition hover:bg-rose-100"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        حذف الطلبات الملغية ({orders.filter((o) => o.status === 'cancelled').length})
+                      </button>
+                    )}
+                  </div>
+                )}
+
                 {orders.length === 0 ? (
                   <div className="rounded-3xl bg-white py-16 text-center text-sm text-slate-500 shadow-sm">
                     لا توجد طلبات مسجلة حتى الآن.
@@ -580,6 +622,14 @@ export function AdminPage({
                               <MessageCircle className="h-3.5 w-3.5" />
                               واتساب
                             </a>
+                            <button
+                              onClick={() => deleteOrder(o)}
+                              className="inline-flex items-center gap-1 rounded-xl bg-rose-50 px-3 py-2 text-xs font-bold text-rose-600 transition hover:bg-rose-100"
+                              title="حذف الطلب"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              حذف
+                            </button>
                           </div>
                         </div>
 
