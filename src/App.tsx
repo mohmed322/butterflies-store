@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { CartDrawer } from './components/CartDrawer'
+import { FloatingButterflies } from './components/FloatingButterflies'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { AuthProvider } from './context/AuthContext'
@@ -73,6 +74,7 @@ function StoreShell() {
         </Routes>
       </main>
       <Footer categories={categories} />
+      <FloatingButterflies />
       <CartDrawer />
     </div>
   )

@@ -48,3 +48,106 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Ambient floating butterflies */
+.butterfly-track {
+  position: absolute;
+  left: 0;
+  will-change: transform;
+}
+
+.butterfly-ltr {
+  animation-name: bf-fly-ltr;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.butterfly-rtl {
+  animation-name: bf-fly-rtl;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.butterfly-bob {
+  animation: bf-bob 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.butterfly-wing-left {
+  transform-origin: 32px 32px;
+  animation: bf-flap-left 0.48s ease-in-out infinite alternate;
+}
+
+.butterfly-wing-right {
+  transform-origin: 32px 32px;
+  animation: bf-flap-right 0.48s ease-in-out infinite alternate;
+}
+
+@keyframes bf-fly-ltr {
+  0% {
+    transform: translate3d(-40px, 0, 0);
+  }
+  25% {
+    transform: translate3d(26vw, -26px, 0);
+  }
+  50% {
+    transform: translate3d(54vw, 18px, 0);
+  }
+  75% {
+    transform: translate3d(82vw, -20px, 0);
+  }
+  100% {
+    transform: translate3d(110vw, 6px, 0);
+  }
+}
+
+@keyframes bf-fly-rtl {
+  0% {
+    transform: translate3d(110vw, 0, 0);
+  }
+  25% {
+    transform: translate3d(82vw, 22px, 0);
+  }
+  50% {
+    transform: translate3d(52vw, -24px, 0);
+  }
+  75% {
+    transform: translate3d(24vw, 16px, 0);
+  }
+  100% {
+    transform: translate3d(-40px, -8px, 0);
+  }
+}
+
+@keyframes bf-bob {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(6deg);
+  }
+}
+
+@keyframes bf-flap-left {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0.32);
+  }
+}
+
+@keyframes bf-flap-right {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0.32);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-butterflies {
+    display: none;
+  }
+}
