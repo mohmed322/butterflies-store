@@ -2,8 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   MessageCircle,
   Minus,
+  Play,
   Plus,
   ShoppingBag,
   Sparkles,
@@ -14,6 +17,7 @@ import { useCart } from '../context/CartContext'
 import { useToast } from '../context/ToastContext'
 import type { Category, Product } from '../types'
 import { BRAND_CONTACT, formatEGP, getDiscountPercent } from '../utils/format'
+import { getYouTubeEmbedUrl, getYouTubeThumbnailUrl, isVideoUrl } from '../utils/media'
 
 export function ProductDetailPage({
   products,
@@ -41,11 +45,11 @@ export function ProductDetailPage({
   const [selectedPrice, setSelectedPrice] = useState<number>(0)
   const [quantity, setQuantity] = useState(1)
   const [customNote, setCustomNote] = useState('')
-  const [activeImage, setActiveImage] = useState('')
+  const [activeIndex, setActiveIndex] = useState(0)
 
   useEffect(() => {
     if (!product) return
-    setActiveImage(product.image_url)
+    setActiveIndex(0)
     setQuantity(1)
     setCustomNote('')
     const firstOpt = product.variants?.[0]?.options?.[0]
@@ -83,9 +87,25 @@ export function ProductDetailPage({
     )
   }
 
-  const gallery = [product.image_url, ...(Array.isArray(product.gallery) ? product.gallery : [])].filter(
-    Boolean
+  const mediaItems = Array.from(
+    new Set(
+      [product.image_url, ...(Array.isArray(product.gallery) ? product.gallery : [])]
+        .map((u) => (typeof u === 'string' ? u.trim() : ''))
+        .filter(Boolean)
+    )
   )
+  const safeIndex = mediaItems.length > 0 ? Math.min(activeIndex, mediaItems.length - 1) : 0
+  const activeMedia = mediaItems[safeIndex] ?? ''
+  const activeIsVideo = isVideoUrl(activeMedia)
+  const activeYouTubeEmbed = getYouTubeEmbedUrl(activeMedia)
+
+  const goPrevMedia = () => {
+    setActiveIndex((i) => (i - 1 + mediaItems.length) % mediaItems.length)
+  }
+  const goNextMedia = () => {
+    setActiveIndex((i) => (i + 1) % mediaItems.length)
+  }
+
   const discount = getDiscountPercent(selectedPrice, product.compare_at_price)
   const outOfStock = product.stock <= 0
 
@@ -135,40 +155,110 @@ export function ProductDetailPage({
 
         {/* Main product card */}
         <div className="grid gap-8 rounded-3xl border border-white bg-white p-5 shadow-sm sm:p-8 lg:grid-cols-2">
-          {/* Image viewer */}
-          <div className="space-y-3">
-            <div className="relative aspect-square overflow-hidden rounded-3xl bg-slate-50">
-              {activeImage ? (
-                <img
-                  src={activeImage}
-                  alt={product.name}
-                  className="h-full w-full object-cover"
-                />
+          {/* Media Carousel Viewer (Images + Video) */}
+          <div className="min-w-0 space-y-3">
+            <div className="relative aspect-square overflow-hidden rounded-3xl bg-slate-950/5">
+              {activeMedia ? (
+                activeYouTubeEmbed ? (
+                  <iframe
+                    src={activeYouTubeEmbed}
+                    title={product.name}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="h-full w-full border-0 bg-black"
+                  />
+                ) : activeIsVideo ? (
+                  <video
+                    key={activeMedia}
+                    src={activeMedia}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    className="h-full w-full bg-black object-contain"
+                  />
+                ) : (
+                  <img
+                    src={activeMedia}
+                    alt={`${product.name} - ${safeIndex + 1}`}
+                    className="h-full w-full object-cover transition duration-300"
+                  />
+                )
               ) : (
                 <div className="flex h-full w-full items-center justify-center text-sky-300">
                   <Sparkles className="h-14 w-14" />
                 </div>
               )}
-              {discount > 0 && (
-                <span className="absolute top-4 right-4 rounded-full bg-[#1D8DF2] px-3 py-1 text-xs font-bold text-white shadow-md">
+
+              {discount > 0 && !activeIsVideo && (
+                <span className="pointer-events-none absolute top-4 right-4 rounded-full bg-[#1D8DF2] px-3 py-1 text-xs font-bold text-white shadow-md">
                   خصم {discount}%
                 </span>
               )}
+
+              {mediaItems.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={goPrevMedia}
+                    className="absolute top-1/2 right-3 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#0F172A] shadow-md backdrop-blur-xs transition hover:bg-white hover:text-[#1565D8]"
+                    aria-label="الصورة السابقة"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={goNextMedia}
+                    className="absolute top-1/2 left-3 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#0F172A] shadow-md backdrop-blur-xs transition hover:bg-white hover:text-[#1565D8]"
+                    aria-label="الصورة التالية"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-slate-900/70 px-3 py-1 text-xs font-bold text-white backdrop-blur-xs">
+                    {safeIndex + 1} / {mediaItems.length}
+                  </span>
+                </>
+              )}
             </div>
 
-            {gallery.length > 1 && (
-              <div className="flex gap-2.5 overflow-x-auto pb-1">
-                {gallery.map((img, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setActiveImage(img)}
-                    className={`h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-2 transition ${
-                      activeImage === img ? 'border-[#1D8DF2]' : 'border-transparent opacity-75'
-                    }`}
-                  >
-                    <img src={img} alt="" className="h-full w-full object-cover" />
-                  </button>
-                ))}
+            {mediaItems.length > 1 && (
+              <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1">
+                {mediaItems.map((itemUrl, i) => {
+                  const isVid = isVideoUrl(itemUrl)
+                  const ytThumb = getYouTubeThumbnailUrl(itemUrl)
+                  const active = safeIndex === i
+                  return (
+                    <button
+                      key={`${itemUrl}-${i}`}
+                      type="button"
+                      onClick={() => setActiveIndex(i)}
+                      className={`relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-2 bg-slate-100 transition ${
+                        active ? 'border-[#1D8DF2] ring-2 ring-[#1D8DF2]/25' : 'border-transparent opacity-75 hover:opacity-100'
+                      }`}
+                    >
+                      {isVid ? (
+                        ytThumb ? (
+                          <img src={ytThumb} alt="فيديو" className="h-full w-full object-cover" />
+                        ) : (
+                          <video
+                            src={itemUrl}
+                            muted
+                            preload="metadata"
+                            className="h-full w-full object-cover"
+                          />
+                        )
+                      ) : (
+                        <img src={itemUrl} alt="" className="h-full w-full object-cover" />
+                      )}
+                      {isVid && (
+                        <span className="absolute inset-0 flex items-center justify-center bg-slate-900/35">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[#1565D8] shadow-sm">
+                            <Play className="h-4 w-4 fill-current" />
+                          </span>
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
               </div>
             )}
           </div>

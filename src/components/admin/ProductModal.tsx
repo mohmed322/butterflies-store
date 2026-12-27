@@ -1,9 +1,20 @@
 import { useEffect, useState } from 'react'
-import { ImagePlus, Plus, Trash2, Upload, X } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Film,
+  ImagePlus,
+  Plus,
+  Star,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react'
 import { useToast } from '../../context/ToastContext'
 import { PRODUCT_IMAGES_BUCKET, supabase } from '../../lib/supabase'
 import type { Category, Product, VariantOption } from '../../types'
 import { slugify } from '../../utils/format'
+import { getYouTubeThumbnailUrl, isVideoUrl } from '../../utils/media'
 
 interface ProductModalProps {
   open: boolean
@@ -31,6 +42,8 @@ export function ProductModal({
   const [sortOrder, setSortOrder] = useState('0')
   const [description, setDescription] = useState('')
   const [imageUrl, setImageUrl] = useState('')
+  const [gallery, setGallery] = useState<string[]>([])
+  const [newMediaUrl, setNewMediaUrl] = useState('')
   const [isActive, setIsActive] = useState(true)
   const [isFeatured, setIsFeatured] = useState(false)
   const [isCustomizable, setIsCustomizable] = useState(false)
@@ -38,6 +51,7 @@ export function ProductModal({
   const [variantOptions, setVariantOptions] = useState<VariantOption[]>([])
 
   const [uploading, setUploading] = useState(false)
+  const [galleryUploading, setGalleryUploading] = useState(false)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -52,6 +66,8 @@ export function ProductModal({
       setSortOrder(String(product.sort_order))
       setDescription(product.description || '')
       setImageUrl(product.image_url || '')
+      setGallery(Array.isArray(product.gallery) ? product.gallery.filter(Boolean) : [])
+      setNewMediaUrl('')
       setIsActive(product.is_active)
       setIsFeatured(product.is_featured)
       setIsCustomizable(product.is_customizable)
@@ -68,6 +84,8 @@ export function ProductModal({
       setSortOrder('0')
       setDescription('')
       setImageUrl('')
+      setGallery([])
+      setNewMediaUrl('')
       setIsActive(true)
       setIsFeatured(false)
       setIsCustomizable(false)
@@ -103,6 +121,104 @@ export function ProductModal({
     setImageUrl(data.publicUrl)
     setUploading(false)
     showToast('تم رفع الصورة بنجاح إلى Supabase Storage!')
+  }
+
+  const handleUploadGalleryFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? [])
+    e.target.value = ''
+    if (files.length === 0) return
+
+    setGalleryUploading(true)
+    const uploadedUrls: string[] = []
+    let failedCount = 0
+
+    for (const file of files) {
+      const isVid = file.type.startsWith('video/')
+      const maxSize = isVid ? 25 * 1024 * 1024 : 5 * 1024 * 1024
+      if (file.size > maxSize) {
+        showToast(
+          isVid
+            ? `الفيديو "${file.name}" أكبر من 25MB، يمكنك إضافة رابط YouTube بدلاً من ذلك`
+            : `الصورة "${file.name}" أكبر من 5MB`,
+          'error'
+        )
+        failedCount++
+        continue
+      }
+
+      const ext = file.name.split('.').pop()?.toLowerCase() || (isVid ? 'mp4' : 'jpg')
+      const filePath = `products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+
+      const { error } = await supabase.storage
+        .from(PRODUCT_IMAGES_BUCKET)
+        .upload(filePath, file, { upsert: true })
+
+      if (error) {
+        failedCount++
+        if (isVid && error.message.toLowerCase().includes('mime')) {
+          showToast('رفع ملفات الفيديو غير مفعّل بعد في Storage — أضف رابط YouTube أو MP4 مباشرة', 'error')
+        } else {
+          showToast(`فشل رفع "${file.name}": ${error.message}`, 'error')
+        }
+        continue
+      }
+
+      const { data } = supabase.storage.from(PRODUCT_IMAGES_BUCKET).getPublicUrl(filePath)
+      uploadedUrls.push(data.publicUrl)
+    }
+
+    if (uploadedUrls.length > 0) {
+      setGallery((prev) => [...prev, ...uploadedUrls])
+      showToast(`تم رفع ${uploadedUrls.length} ملف بنجاح إلى المعرض!`)
+    } else if (failedCount === 0) {
+      showToast('لم يتم رفع أي ملف', 'info')
+    }
+    setGalleryUploading(false)
+  }
+
+  const handleAddMediaUrl = () => {
+    const trimmed = newMediaUrl.trim()
+    if (!trimmed) return
+    if (!/^https?:\/\//i.test(trimmed)) {
+      showToast('يرجى إدخال رابط يبدأ بـ https:// أو http://', 'error')
+      return
+    }
+    if (gallery.includes(trimmed) || trimmed === imageUrl.trim()) {
+      showToast('هذا الرابط مضاف بالفعل', 'info')
+      return
+    }
+    setGallery((prev) => [...prev, trimmed])
+    setNewMediaUrl('')
+    showToast(isVideoUrl(trimmed) ? 'تمت إضافة الفيديو للمعرض' : 'تمت إضافة الصورة للمعرض')
+  }
+
+  const removeGalleryItem = (index: number) => {
+    setGallery((prev) => prev.filter((_, i) => i !== index))
+  }
+
+  const moveGalleryItem = (index: number, dir: -1 | 1) => {
+    setGallery((prev) => {
+      const target = index + dir
+      if (target < 0 || target >= prev.length) return prev
+      const copy = [...prev]
+      ;[copy[index], copy[target]] = [copy[target], copy[index]]
+      return copy
+    })
+  }
+
+  const makeMainImage = (index: number) => {
+    const selected = gallery[index]
+    if (!selected || isVideoUrl(selected)) return
+    const prevMain = imageUrl.trim()
+    setImageUrl(selected)
+    setGallery((prev) => {
+      const next = prev.filter((_, i) => i !== index)
+      if (prevMain && !next.includes(prevMain)) {
+        next.unshift(prevMain)
+      }
+      return next
+    })
+    showToast('تم تعيين الصورة كصورة رئيسية للمنتج')
   }
 
   const addVariantOption = () => {
@@ -147,6 +263,7 @@ export function ProductModal({
       sort_order: Number(sortOrder || 0),
       description: description.trim(),
       image_url: imageUrl.trim(),
+      gallery: gallery.map((u) => u.trim()).filter((u) => u && u !== imageUrl.trim()),
       is_active: isActive,
       is_featured: isFeatured,
       is_customizable: isCustomizable,
@@ -222,10 +339,142 @@ export function ProductModal({
                 dir="ltr"
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="أو الصق رابط الصورة مباشرة هنا (https://...)"
+                placeholder="أو الصق رابط الصورة الرئيسية هنا (https://...)"
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#1D8DF2]"
               />
             </div>
+          </div>
+
+          {/* Multi-Image Gallery & Video Manager */}
+          <div className="space-y-3 rounded-2xl border border-sky-100 bg-sky-50/40 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-extrabold text-[#0F172A]">
+                  معرض الصور الإضافية والفيديو ({gallery.length})
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  العميل يقدر يلف بين كل الصور والفيديو جوه صفحة المنتج
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#0F172A] px-3.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#1D8DF2]">
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{galleryUploading ? 'جاري الرفع...' : 'رفع صور / فيديو'}</span>
+                  <input
+                    type="file"
+                    accept="image/*,video/mp4,video/webm,video/quicktime"
+                    multiple
+                    className="hidden"
+                    disabled={galleryUploading}
+                    onChange={handleUploadGalleryFiles}
+                  />
+                </label>
+              </div>
+            </div>
+
+            {/* Add URL (Image / Direct MP4 / YouTube) */}
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                type="url"
+                dir="ltr"
+                value={newMediaUrl}
+                onChange={(e) => setNewMediaUrl(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    handleAddMediaUrl()
+                  }
+                }}
+                placeholder="أضف رابط صورة أو فيديو MP4 أو YouTube (https://...)"
+                className="flex-1 rounded-xl border border-sky-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#1D8DF2]"
+              />
+              <button
+                type="button"
+                onClick={handleAddMediaUrl}
+                className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#1D8DF2] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#1565D8]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                إضافة
+              </button>
+            </div>
+
+            {gallery.length > 0 && (
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {gallery.map((url, idx) => {
+                  const isVid = isVideoUrl(url)
+                  const ytThumb = getYouTubeThumbnailUrl(url)
+                  return (
+                    <div
+                      key={`${url}-${idx}`}
+                      className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs"
+                    >
+                      <div className="relative aspect-square bg-slate-100">
+                        {isVid ? (
+                          ytThumb ? (
+                            <img src={ytThumb} alt="فيديو" className="h-full w-full object-cover" />
+                          ) : (
+                            <video
+                              src={url}
+                              muted
+                              preload="metadata"
+                              className="h-full w-full object-cover"
+                            />
+                          )
+                        ) : (
+                          <img src={url} alt="" className="h-full w-full object-cover" />
+                        )}
+                        {isVid && (
+                          <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-slate-900/80 px-2 py-0.5 text-[10px] font-bold text-white">
+                            <Film className="h-3 w-3" />
+                            فيديو
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between gap-1 p-1.5">
+                        <div className="flex items-center gap-0.5">
+                          <button
+                            type="button"
+                            onClick={() => moveGalleryItem(idx, -1)}
+                            disabled={idx === 0}
+                            className="rounded-lg p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-30"
+                            title="تقديم"
+                          >
+                            <ChevronRight className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => moveGalleryItem(idx, 1)}
+                            disabled={idx === gallery.length - 1}
+                            className="rounded-lg p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-30"
+                            title="تأخير"
+                          >
+                            <ChevronLeft className="h-3.5 w-3.5" />
+                          </button>
+                          {!isVid && (
+                            <button
+                              type="button"
+                              onClick={() => makeMainImage(idx)}
+                              className="rounded-lg p-1 text-amber-500 hover:bg-amber-50"
+                              title="تعيين كصورة رئيسية"
+                            >
+                              <Star className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeGalleryItem(idx)}
+                          className="rounded-lg p-1 text-rose-500 hover:bg-rose-50"
+                          title="حذف من المعرض"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
