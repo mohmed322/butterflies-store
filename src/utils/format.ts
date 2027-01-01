@@ -78,11 +78,8 @@ export const BRAND_CONTACT = {
   tiktok: 'https://www.tiktok.com/@alaa.hosny77',
   tiktokHandle: '@alaa.hosny77',
   facebook: 'https://www.facebook.com/profile.php?id=61590207317336',
-  heroImage:
-    'https://static.wixstatic.com/media/711ae7_c67be2dcb0394f44912646e5f24a75fdf000.jpg/v1/fill/w_1400,h_900,fp_0.50_0.50,lg_1,q_85,enc_auto/711ae7_c67be2dcb0394f44912646e5f24a75fdf000.jpg',
-  promoEarringsImage:
-    'https://static.wixstatic.com/media/711ae7_a73501e513434d50a1dac047d59e0c85~mv2.jpg',
-  promoMugImage:
-    'https://static.wixstatic.com/media/711ae7_61457fe5a05646e398af92cefea78f2d~mv2.jpeg',
+  heroImage: '/images/hero-banner.jpg',
+  promoEarringsImage: '/images/711ae7_a73501e513434d50a1dac047d59e0c85.jpg',
+  promoMugImage: '/images/711ae7_61457fe5a05646e398af92cefea78f2d.jpeg',
   promoCode: 'ALAA322',
 }
