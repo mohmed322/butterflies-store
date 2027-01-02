@@ -183,7 +183,7 @@ export function HomePage({
               loading="lazy"
               className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
             />
-            <div className="absolute inset-0 bg-[#1565D8]/55 transition group-hover:bg-[#1565D8]/45" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent transition group-hover:from-black/55" />
             <div className="relative text-center text-white">
               <p className="font-display text-lg text-sky-100">Accessories</p>
               <h3 className="text-3xl font-extrabold tracking-tight">الاكسسوارات</h3>
@@ -232,7 +232,7 @@ export function HomePage({
               loading="lazy"
               className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
             />
-            <div className="absolute inset-0 bg-[#1565D8]/55 transition group-hover:bg-[#1565D8]/45" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent transition group-hover:from-black/55" />
             <div className="relative text-center text-white">
               <p className="font-display text-lg text-sky-100">Custom 3D Mugs</p>
               <h3 className="text-3xl font-extrabold tracking-tight">المجات</h3>

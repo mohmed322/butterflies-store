@@ -90,6 +90,6 @@ export const BRAND_CONTACT = {
   facebook: 'https://www.facebook.com/profile.php?id=61590207317336',
   heroImage: '/images/hero-banner.jpg',
   promoEarringsImage: '/images/711ae7_a73501e513434d50a1dac047d59e0c85.jpg',
-  promoMugImage: '/images/711ae7_61457fe5a05646e398af92cefea78f2d.jpeg',
+  promoMugImage: '/images/promo-mom-mug.jpg',
   promoCode: 'ALAA322',
 }

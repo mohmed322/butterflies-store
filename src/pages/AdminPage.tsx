@@ -15,11 +15,12 @@ import {
   Star,
   Tag,
   Trash2,
+  Upload,
 } from 'lucide-react'
 import { ProductModal } from '../components/admin/ProductModal'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
-import { supabase } from '../lib/supabase'
+import { PRODUCT_IMAGES_BUCKET, supabase } from '../lib/supabase'
 import type { Category, Order, OrderStatus, Product, PromoCode } from '../types'
 import {
   formatEGP,
@@ -61,6 +62,7 @@ export function AdminPage({
   const [newCatOrder, setNewCatOrder] = useState('')
   const [newCatFeatured, setNewCatFeatured] = useState(false)
   const [newCatNav, setNewCatNav] = useState(true)
+  const [catImgUploading, setCatImgUploading] = useState(false)
 
   // New Promo form
   const [newPromoCode, setNewPromoCode] = useState('')
@@ -209,6 +211,34 @@ export function AdminPage({
     setNewCatFeatured(cat.is_featured)
     setNewCatNav(cat.show_in_nav)
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handleUploadCategoryImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('حجم الصورة يجب أن يكون أقل من 5 ميجابايت', 'error')
+      return
+    }
+    setCatImgUploading(true)
+    const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg'
+    const filePath = `categories/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+
+    const { error } = await supabase.storage
+      .from(PRODUCT_IMAGES_BUCKET)
+      .upload(filePath, file, { upsert: true })
+
+    if (error) {
+      setCatImgUploading(false)
+      showToast(`فشل رفع صورة القسم: ${error.message}`, 'error')
+      return
+    }
+
+    const { data } = supabase.storage.from(PRODUCT_IMAGES_BUCKET).getPublicUrl(filePath)
+    setNewCatImg(data.publicUrl)
+    setCatImgUploading(false)
+    showToast('تم رفع صورة القسم بنجاح إلى Supabase Storage!')
   }
 
   const handleSaveCategory = async (e: React.FormEvent) => {
@@ -783,14 +813,30 @@ export function AdminPage({
                     placeholder="وصف القسم (اختياري)"
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#1D8DF2]"
                   />
-                  <input
-                    type="url"
-                    dir="ltr"
-                    value={newCatImg}
-                    onChange={(e) => setNewCatImg(e.target.value)}
-                    placeholder="رابط صورة القسم (https://...)"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-[#1D8DF2]"
-                  />
+                  <div className="space-y-2 rounded-2xl border border-sky-100 bg-sky-50/40 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-700">صورة القسم</span>
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#0F172A] px-3.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#1D8DF2]">
+                        <Upload className="h-3.5 w-3.5" />
+                        <span>{catImgUploading ? 'جاري الرفع...' : 'رفع صورة من جهازك'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          disabled={catImgUploading}
+                          onChange={handleUploadCategoryImage}
+                        />
+                      </label>
+                    </div>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={newCatImg}
+                      onChange={(e) => setNewCatImg(e.target.value)}
+                      placeholder="أو الصق رابط الصورة (https://... أو /images/...)"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-[#1D8DF2]"
+                    />
+                  </div>
                   <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
                     <input
                       type="checkbox"
