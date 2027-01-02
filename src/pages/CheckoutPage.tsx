@@ -6,7 +6,12 @@ import { useCart } from '../context/CartContext'
 import { useToast } from '../context/ToastContext'
 import { supabase } from '../lib/supabase'
 import type { PaymentMethod } from '../types'
-import { BRAND_CONTACT, EGYPT_GOVERNORATES, formatEGP } from '../utils/format'
+import {
+  BRAND_CONTACT,
+  EGYPT_GOVERNORATES,
+  formatEGP,
+  SHIPPING_FEES_BY_GOVERNORATE,
+} from '../utils/format'
 
 interface OrderResult {
   order_id: string
@@ -25,6 +30,8 @@ export function CheckoutPage() {
     subtotal,
     discountAmount,
     appliedPromo,
+    governorate,
+    setGovernorate,
     shippingFee,
     total,
     clearCart,
@@ -36,7 +43,6 @@ export function CheckoutPage() {
   const [fullName, setFullName] = useState('')
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
-  const [governorate, setGovernorate] = useState('القاهرة')
   const [address, setAddress] = useState('')
   const [notes, setNotes] = useState('')
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cod')
@@ -249,7 +255,7 @@ export function CheckoutPage() {
                 >
                   {EGYPT_GOVERNORATES.map((gov) => (
                     <option key={gov} value={gov}>
-                      {gov}
+                      {gov} — {formatEGP(SHIPPING_FEES_BY_GOVERNORATE[gov] ?? 90)}
                     </option>
                   ))}
                 </select>
@@ -395,7 +401,7 @@ export function CheckoutPage() {
                 </div>
               )}
               <div className="flex justify-between text-slate-600">
-                <span>الشحن</span>
+                <span>الشحن ({governorate})</span>
                 <span>{shippingFee === 0 ? 'مجاني' : formatEGP(shippingFee)}</span>
               </div>
               <div className="flex justify-between border-t border-slate-200 pt-2 text-lg font-extrabold text-[#0F172A]">

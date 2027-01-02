@@ -39,35 +39,45 @@ export const PAYMENT_METHOD_LABEL: Record<string, string> = {
   vodafone_cash: 'فودافون كاش',
 }
 
-export const EGYPT_GOVERNORATES = [
-  'القاهرة',
-  'الجيزة',
-  'الإسكندرية',
-  'الدقهلية',
-  'الشرقية',
-  'القليوبية',
-  'الغربية',
-  'المنوفية',
-  'البحيرة',
-  'كفر الشيخ',
-  'دمياط',
-  'بورسعيد',
-  'الإسماعيلية',
-  'السويس',
-  'الفيوم',
-  'بني سويف',
-  'المنيا',
-  'أسيوط',
-  'سوهاج',
-  'قنا',
-  'الأقصر',
-  'أسوان',
-  'البحر الأحمر',
-  'مطروح',
-  'شمال سيناء',
-  'جنوب سيناء',
-  'الوادي الجديد',
-]
+export const SHIPPING_FEES_BY_GOVERNORATE: Record<string, number> = {
+  'القاهرة': 80,
+  'الجيزة': 80,
+  'الإسكندرية': 90,
+  'القليوبية': 90,
+  'الغربية': 90,
+  'الشرقية': 90,
+  'المنوفية': 90,
+  'كفر الشيخ': 90,
+  'الدقهلية': 90,
+  'البحيرة': 90,
+  'دمياط': 90,
+  'بورسعيد': 90,
+  'الإسماعيلية': 90,
+  'السويس': 90,
+  'الفيوم': 110,
+  'بني سويف': 110,
+  'المنيا': 110,
+  'أسيوط': 110,
+  'سوهاج': 110,
+  'قنا': 120,
+  'الأقصر': 120,
+  'أسوان': 120,
+  'البحر الأحمر': 120,
+  'مطروح': 120,
+  'الساحل الشمالي': 125,
+  'شمال سيناء': 150,
+  'جنوب سيناء': 150,
+  'الوادي الجديد': 150,
+}
+
+export const EGYPT_GOVERNORATES = Object.keys(SHIPPING_FEES_BY_GOVERNORATE)
+
+export const FREE_SHIPPING_THRESHOLD = 1000
+
+export function getShippingFee(governorate: string, afterDiscount: number): number {
+  if (afterDiscount >= FREE_SHIPPING_THRESHOLD) return 0
+  return SHIPPING_FEES_BY_GOVERNORATE[governorate] ?? 90
+}
 
 export const BRAND_CONTACT = {
   name: 'Butterflies',

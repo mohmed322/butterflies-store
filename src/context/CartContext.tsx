@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
 import type { CartItem, Product, PromoValidation } from '../types'
+import { FREE_SHIPPING_THRESHOLD, getShippingFee } from '../utils/format'
 
 interface CartContextValue {
   items: CartItem[]
@@ -8,6 +9,8 @@ interface CartContextValue {
   subtotal: number
   discountAmount: number
   appliedPromo: { code: string; percent: number } | null
+  governorate: string
+  setGovernorate: (gov: string) => void
   shippingFee: number
   total: number
   isOpen: boolean
@@ -30,8 +33,7 @@ interface CartContextValue {
 
 const STORAGE_KEY = 'butterflies_cart_v1'
 const PROMO_STORAGE_KEY = 'butterflies_promo_v1'
-const FREE_SHIPPING_THRESHOLD = 1000
-const DEFAULT_SHIPPING = 60
+const GOV_STORAGE_KEY = 'butterflies_gov_v1'
 
 const CartContext = createContext<CartContextValue | null>(null)
 
@@ -54,7 +56,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   })
 
+  const [governorate, setGovernorate] = useState<string>(() => {
+    try {
+      return localStorage.getItem(GOV_STORAGE_KEY) || 'الجيزة'
+    } catch {
+      return 'الجيزة'
+    }
+  })
+
   const [isOpen, setIsOpen] = useState(false)
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(GOV_STORAGE_KEY, governorate)
+    } catch {
+      // ignore
+    }
+  }, [governorate])
 
   useEffect(() => {
     try {
@@ -90,8 +108,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const afterDiscount = Math.max(0, subtotal - discountAmount)
   const shippingFee = useMemo(() => {
     if (items.length === 0) return 0
-    return afterDiscount >= FREE_SHIPPING_THRESHOLD ? 0 : DEFAULT_SHIPPING
-  }, [items.length, afterDiscount])
+    return afterDiscount >= FREE_SHIPPING_THRESHOLD
+      ? 0
+      : getShippingFee(governorate, afterDiscount)
+  }, [items.length, afterDiscount, governorate])
 
   const total = Math.max(0, afterDiscount + shippingFee)
 
@@ -194,6 +214,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         subtotal,
         discountAmount,
         appliedPromo,
+        governorate,
+        setGovernorate,
         shippingFee,
         total,
         isOpen,
