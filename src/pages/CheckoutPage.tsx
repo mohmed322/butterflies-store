@@ -95,10 +95,16 @@ export function CheckoutPage() {
       return
     }
 
-    setOrderResult(data as OrderResult)
+    const placed = data as OrderResult
+    setOrderResult(placed)
     clearCart()
     showToast('تم تسجيل طلبك بنجاح! 🎉')
     window.scrollTo({ top: 0, behavior: 'smooth' })
+
+    // Fire-and-forget admin email notification via Supabase Edge Function
+    supabase.functions
+      .invoke('notify-order', { body: { order_id: placed.order_id } })
+      .catch((err) => console.warn('Order notification skipped:', err))
   }
 
   if (orderResult) {
